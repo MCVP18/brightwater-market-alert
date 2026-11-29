@@ -118,6 +118,7 @@ dd.age{color:#F3A07E}
 .row.done{opacity:.92}
 .quick{color:#F3A07E}
 .donebox{margin-top:14px;background:#161B25;border:1px solid #2A3140;border-radius:10px;padding:12px 14px;font-size:14px;color:#C7CCD6;line-height:1.5}
+.storetag{display:inline-block;font-size:12px;font-weight:600;color:#A5ACF0;background:#262C47;border-radius:6px;padding:2px 8px;margin-right:8px}
 </style>
 </head>
 <body>
@@ -314,8 +315,10 @@ function rowHtml(a) {
   return `<button class="row ${a.tier}${a.id === state.sel ? ' sel' : ''}" data-id="${a.id}">
     <span class="pill ${a.tier}">${a.tier}</span>
     <span class="mid"><b>${esc(a.type)} · ${money(a.amt)}</b><span>${esc(reason(a))}</span></span>
-    <span class="meta"><span><span class="age">${a.waiting}</span> · ${a.when.split(' · ')[0]}</span><span>Cashier ${a.cashier}</span></span></button>`;
+    <span class="meta"><span><span class="age">${a.waiting}</span> · ${a.when.split(' · ')[0]}</span><span>${storeTag(a)}Cashier ${a.cashier}</span></span></button>`;
 }
+const isDM = () => state.role === 'District Manager';
+const storeTag = (a) => isDM() ? `<span class="storetag">Store ${a.store}</span>` : '';
 const outcomeOf = (a) => a.prior ? a.prior.outcome : state.done[a.id];
 const markedBy = (a) => a.prior ? a.prior.by + ' · ' + a.prior.on : (state.by[a.id] || state.role) + ' · this session';
 function doneHtml(a) {
@@ -323,7 +326,7 @@ function doneHtml(a) {
   return `<button class="row done ${a.tier}${a.id === state.sel ? ' sel' : ''}" data-id="${a.id}">
     <span class="pill ${a.tier}">${a.tier}</span>
     <span class="mid"><b>${esc(a.type)} · ${money(a.amt)}</b><span>Marked by ${esc(markedBy(a))}${quick ? ` · <span class="quick">quick review (${a.prior.secs} s)</span>` : ''}</span></span>
-    <span class="meta"><span class="out ${c ? 'c' : 'n'}">${outcomeOf(a)}</span><span>Cashier ${a.cashier}</span></span></button>`;
+    <span class="meta"><span class="out ${c ? 'c' : 'n'}">${outcomeOf(a)}</span><span>${storeTag(a)}Cashier ${a.cashier}</span></span></button>`;
 }
 function list(el, items, emptyText, html = rowHtml) {
   el.innerHTML = items.length ? items.map(html).join('') : `<div class="empty">${emptyText}</div>`;
@@ -396,6 +399,7 @@ function render() {
     <div class="amt">${money(a.amt)}</div>
     <div class="dtype">${esc(a.type)}</div>
     <dl><div><dt>Alert ID</dt><dd>${a.id}</dd></div><div><dt>Cashier ID</dt><dd>${a.cashier}</dd></div>
+        ${isDM() ? `<div><dt>Store</dt><dd>${a.store} · ${formatOf(a.store)}</dd></div><div><dt>District</dt><dd>${state.district}</dd></div>` : ''}
         <div><dt>Flagged</dt><dd>${a.when}</dd></div><div><dt>Outcome</dt><dd style="color:${c ? '#F3A07E' : '#86EFAC'}">${outcomeOf(a)}</dd></div></dl>
     <div class="donebox">Already reviewed: marked by ${esc(markedBy(a))}${a.prior ? `, open for ${a.prior.secs} seconds${a.prior.secs <= 30 ? ' (a quick review)' : ''}` : ''}. No action needed.</div>`;
     return finishRender(open.length);
@@ -405,6 +409,7 @@ function render() {
     <div class="amt">${money(a.amt)}</div>
     <div class="dtype">${esc(a.type)}</div>
     <dl><div><dt>Alert ID</dt><dd>${a.id}</dd></div><div><dt>Cashier ID</dt><dd>${a.cashier}</dd></div>
+        ${isDM() ? `<div><dt>Store</dt><dd>${a.store} · ${formatOf(a.store)}</dd></div><div><dt>District</dt><dd>${state.district}</dd></div>` : ''}
         <div><dt>Flagged</dt><dd>${a.when}</dd></div><div><dt>Waiting</dt><dd class="age">${a.waiting}</dd></div></dl>
     <div class="rate"><div>How often alerts like this are real</div>
       <div>${RATE[a.type] ? RATE[a.type] + ' of ' + (PLURAL[a.type] || esc(a.type.toLowerCase())) + ' reviewed in Aug–Oct were confirmed issues.' : 'This is a new alert type with no review history yet, so it is placed in Medium.'}</div></div>
